@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>UPLCC-Excellent Sentences</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      overflow-wrap:break-word;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(180deg, #f7f7f7, #ededed);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto;
+      color: #1a1a1a;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 900px;
+      margin: auto;
+      padding: 24px 16px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .header {
+      text-align: center;
+      padding: 18px 0;
+      backdrop-filter: blur(16px);
+      animation: iosFadeDown 0.8s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+    }
+
+    .card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.62);
+      border-radius: 18px;
+      padding: 18px 20px;
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.08),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+      transition:
+        transform 0.45s cubic-bezier(.2, .8, .2, 1),
+        box-shadow 0.45s cubic-bezier(.2, .8, .2, 1),
+        background 0.45s;
+      animation: iosFadeUp 0.7s cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      background: linear-gradient(
+        120deg,
+        rgba(255, 255, 255, 0.45),
+        rgba(255, 255, 255, 0)
+      );
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .card:active {
+      transform: scale(0.96);
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .index {
+      font-size: 13px;
+      font-weight: 600;
+      color: #888;
+    }
+
+    .sentence {
+      display: block;
+      margin-top: 8px;
+      font-size: 16px;
+      line-height: 1.65;
+      cursor: pointer;
+      transition: opacity 0.25s;
+    }
+
+    .sentence:active {
+      opacity: 0.6;
+    }
+
+    .mean {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #444;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transform: translateY(-10px);
+      opacity: 0;
+      max-height: 0;
+      overflow: hidden;
+      transition:
+        max-height 0.55s cubic-bezier(.2, .8, .2, 1),
+        opacity 0.45s ease,
+        transform 0.55s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    #inputAsk,#buttonAsk{
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: rgba(0, 0, 0, 0.02);
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #444;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border:1px solid rgba(0,0,0,0.03);
+      width:75%;
+    }
+
+    #buttonAsk{
+      margin-left:5%;
+      width:20%;
+    }
+
+    #ans {
+      margin-top: 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #444;
+    }
+
+    .mean.show {
+      max-height: 240px;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes iosFadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @keyframes iosFadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div class="header">
+      <h1>UPLCC Excellent Sentences</h1>
+    </div>
+  </div>
+</body>
+
+<script src="sentence.js"></script>
+<script>
+  let sen = EXCELLENT.sentence;
+  let list = [
+    ...sen.start,
+    ...sen.opinion,
+    ...sen.reason
+  ];
+  let startNum=sen.start.length;
+  let opinionNum=sen.opinion.length;
+  let reasonNum=sen.reason.length;
+  let app = document.getElementById("app");
+  let lock = true;
+  let cache = new Map();
+
+  let tcard = document.createElement("div");
+  tcard.className = "card";
+  tcard.style.animationDelay = `0.05s`;
+  tcard.innerHTML = `
+    <div class="index">问问AI | 搜句子</div>
+    <span class="sentence"><input type="text" id="inputAsk" oninput="search(this.value);"><button onclick="ask(inputAsk.value);" id="buttonAsk">发送</button></span>
+    <p id="ans"></p>
+  `;
+  app.appendChild(tcard);
+
+  function search(str){
+    for(let i=0;i<list.length;i++){
+      document.getElementById(`idxc${i}`).style.display="block";
+    }
+    if(!str||!str.trim()||str.length>=6)return;
+    let num=0;
+    const text=str.replace(/\s/g,"");
+    for(let j=0;j<list.length;j++){
+      const thisElementType=document.getElementById("idx"+j).dataset.types;
+      const thisElementNum=document.getElementById("idx"+j).dataset.num;
+      if(!thisElementType.includes(text)){
+        document.getElementById(`idxc${j}`).style.display="none";
+        num++;
+      }else{
+        break;
+      }
+      if(thisElementNum.includes(text)){
+        document.getElementById(`idxc${j}`).style.display="block";
+        num++;
+      }
+    }
+    if(num===list.length){
+      for(let r=0;r<list.length;r++){
+        document.getElementById(`idxc${r}`).style.display="block";
+      }
+    }
+  }
+  async function ask(q){
+    if(!lock||!q||!q.trim())return;
+    lock=false;
+    setTimeout(()=>lock=true,3000);
+    let result="";
+    ans.innerText="Wait a moment...";
+    const sse=new EventSource(`https://yunzhiapi.cn/API/yuanbao.php?question=${encodeURIComponent(q)}&type=true`);
+    sse.addEventListener("message",e=>{
+      const t=e.data;
+      if(t=="[DONE]"){
+        sse.close();
+        return;
+      }
+      if(t){
+        result+=JSON.parse(t).choices?.[0].delta.content;
+        document.getElementById("ans").innerText=changeString(result);
+      }
+    });
+    sse.addEventListener("error",()=>{
+      sse.close();
+      return;
+    });
+  }
+  async function translate(element, id, text) {
+    if (!lock || cache.has(id)) return;
+
+    lock = false;
+    setTimeout(() => lock = true, 3000);
+
+    let mean = element.nextElementSibling;
+    mean.classList.add("show");
+    mean.innerText = "Translating...";
+
+    const result = await fetch(
+      `https://yunzhiapi.cn/API/yuanbao.php?question=${encodeURIComponent(text)}&type=json&system=${encodeURIComponent("写出句子的中文翻译，可以写出句子内的动词短语")}`
+    )
+      .then(res => res.json())
+      .catch((e)=>{alert("翻译失败，错误原因：" + e);return;});
+
+    cache.set(id, result.response);
+    mean.innerText = result.response;
+  }
+
+  list.forEach((item, index) => {
+    let types="未知";
+    if(index<startNum){
+      types="开头引入句";
+    }else if(startNum<=index&&index<opinionNum+startNum){
+      types="观点表达句";
+    }else if(startNum+opinionNum<=index&&index<reasonNum+opinionNum+startNum){
+      types="原因分析句";
+    }
+    let card = document.createElement("div");
+    card.className = "card";
+    card.id = "idxc"+index;
+    card.style.animationDelay = `${index * 0.05}s`;
+
+    card.innerHTML = `
+      <div class="index" data-types="${types}" data-num="句子${index+1}" id="idx${index}">句子 ${index + 1} | ${types}</div>
+      <span class="sentence">${item.message}</span>
+      <div class="mean"></div>
+    `;
+
+    card.querySelector(".sentence").onclick = function () {
+      translate(this, index, this.innerText);
+    };
+
+    app.appendChild(card);
+  });
+  function changeString(str){
+        str=str
+            .replace(/```[\s\S]*?```/g,t=>{
+              return "CODE://"+t.replace(/```(\w+)?/gi,"```").slice(3,-3).replace(/CODE:\/\//g,"CODEQ://").replace(/\/\/:CODE/g,"CODEH://").replace(/`/g,`YINHAO://`)+"//:CODE";
+            })
+            .replace(/```(\w+)([\s\S]+)(?!```)$/gi,(t,l,c)=>{
+              return "CODE://"+c.replace(/CODE:\/\//g,"CODEQ://").replace(/\/\/:CODE/g,"CODEH://").replace(/`/g,`YINHAO://`)+"//:CODE";
+            })
+            .replace(/\n/g,"BR://")
+            .replace(/CODE:\/\/([\s\S]*?)\/\/:CODE/g,(_, c)=>{
+              const recode=`${c}`;
+              return recode;
+            })
+            .replace(/BR:\/\//g, `
+`)
+            .replace(/\*\*(.*?)\*\*/g,`$1`)
+            .replace(/`(.+?)`/g,(t)=>{
+              return t.slice(1,-1);
+            })
+            .replace(/######(.*?)(?:$|<br>|BR:\/\/)/gm,`$1`)
+            .replace(/#####(.*?)(?:$|<br>|BR:\/\/)/gm,`$1`)
+            .replace(/####(.*?)(?:$|<br>|BR:\/\/)/gm,`$1`)
+            .replace(/###(.*?)(?:$|<br>|BR:\/\/)/gm,`$1`)
+            .replace(/##(.*?)(?:$|<br>|BR:\/\/)/gm,`$1`)
+            .replace(/#(.*?)(?:$|<br>|BR:\/\/)/gm,`$1`)
+            .replace(/<br>\-\-\-<br>/g,`
+`)
+            .replace(/TRING:\/\/([\s\S]*?)\/\/:TRING/g,`**$1**`)
+            .replace(/JINGHAO:\/\//g,`#`)
+            .replace(/AHAO:\/\//g,`&`)
+            .replace(/YINHAO:\/\//g,"`")
+            .replace(/XINGHAO:\/\//g,"*")
+            .replace(/CODEQ:\/\//g,"CODE://")
+            .replace(/CODEH:\/\//g,"//:CODE")
+            .replace(/JIANHAO:\/\//g,"-");
+        return str;
+  }
+</script>
+</html>
