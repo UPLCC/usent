@@ -191,13 +191,24 @@
 <script>
   let sen = EXCELLENT.sentence;
   let list = [
-    ...sen.start,
-    ...sen.opinion,
-    ...sen.reason
+    ...sen.start.data,
+    ...sen.opinion.data,
+    ...sen.reason.data,
+    ...sen.introduction.data,
+    ...sen.ends.data
   ];
-  let startNum=sen.start.length;
-  let opinionNum=sen.opinion.length;
-  let reasonNum=sen.reason.length;
+  let startNum=sen.start.data.length;
+  let opinionNum=sen.opinion.data.length;
+  let reasonNum=sen.reason.data.length;
+  let introductionNum=sen.introduction.data.length;
+  let endsNum=sen.ends.data.length;
+  let nameList = [
+    {name:sen.start.name,num:startNum},
+    {name:sen.opinion.name,num:opinionNum},
+    {name:sen.reason.name,num:reasonNum},
+    {name:sen.introduction.name,num:introductionNum},
+    {name:sen.ends.name,num:endsNum}
+  ];
   let app = document.getElementById("app");
   let lock = true;
   let cache = new Map();
@@ -207,7 +218,7 @@
   tcard.style.animationDelay = `0.05s`;
   tcard.innerHTML = `
     <div class="index">问问AI | 搜句子</div>
-    <span class="sentence"><input type="text" id="inputAsk" oninput="search(this.value);"><button onclick="ask(inputAsk.value);" id="buttonAsk">发送</button></span>
+    <span class="sentence"><input type="text" id="inputAsk" oninput="search(this.value);"><button onclick="ask(inputAsk.value);" id="buttonAsk">发送</button><p id="sentypestext"></p></span>
     <p id="ans"></p>
   `;
   app.appendChild(tcard);
@@ -216,7 +227,7 @@
     for(let i=0;i<list.length;i++){
       document.getElementById(`idxc${i}`).style.display="block";
     }
-    if(!str||!str.trim()||str.length>=6)return;
+    if(!str||!str.trim()||str.length>=10)return;
     let num=0;
     const text=str.replace(/\s/g,"");
     for(let j=0;j<list.length;j++){
@@ -245,7 +256,7 @@
     setTimeout(()=>lock=true,3000);
     let result="";
     ans.innerText="Wait a moment...";
-    const sse=new EventSource(`https://yunzhiapi.cn/API/yuanbao.php?question=${encodeURIComponent(q)}&type=true`);
+    const sse=new EventSource(`https://yunzhiapi.cn/API/yuanbao.php?question=${encodeURIComponent(q)}&type=true&token=XT8gLHoiPun8`);
     sse.addEventListener("message",e=>{
       const t=e.data;
       if(t=="[DONE]"){
@@ -273,7 +284,7 @@
     mean.innerText = "Translating...";
 
     const result = await fetch(
-      `https://yunzhiapi.cn/API/yuanbao.php?question=${encodeURIComponent(text)}&type=json&system=${encodeURIComponent("写出句子的中文翻译，可以写出句子内的动词短语")}`
+      `https://yunzhiapi.cn/API/yuanbao.php?question=${encodeURIComponent(text)}&type=json&system=${encodeURIComponent("写出句子的中文翻译，可以写出句子内的动词短语")}&token=XT8gLHoiPun8`
     )
       .then(res => res.json())
       .catch((e)=>{alert("翻译失败，错误原因：" + e);return;});
@@ -281,20 +292,19 @@
     cache.set(id, result.response);
     mean.innerText = result.response;
   }
-
+  let nameidx=0,nameLayer=0;
   list.forEach((item, index) => {
     let types="未知";
-    if(index<startNum){
-      types="开头引入句";
-    }else if(startNum<=index&&index<opinionNum+startNum){
-      types="观点表达句";
-    }else if(startNum+opinionNum<=index&&index<reasonNum+opinionNum+startNum){
-      types="原因分析句";
+    nameidx++;
+    types=nameList[nameLayer].name;
+    if(nameidx==nameList[nameLayer].num){
+      nameidx=0;
+      nameLayer++;
     }
     let card = document.createElement("div");
     card.className = "card";
     card.id = "idxc"+index;
-    card.style.animationDelay = `${index * 0.05}s`;
+    card.style.animationDelay = `${index * 0.01}s`;
 
     card.innerHTML = `
       <div class="index" data-types="${types}" data-num="句子${index+1}" id="idx${index}">句子 ${index + 1} | ${types}</div>
